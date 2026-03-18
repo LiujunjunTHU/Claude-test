@@ -1,9 +1,9 @@
 import requests
-import csv
+import streamlit as st
+import pandas as pd
 from bs4 import BeautifulSoup
 from datetime import datetime
 
-OUTPUT_FILE = "exchange_rate.csv"
 URL = "https://rate.bot.com.tw/xrt?Lang=zh-TW"
 
 def fetch_rates():
@@ -33,27 +33,17 @@ def fetch_rates():
         })
     return rates
 
-def main():
-    print("正在抓取台灣銀行匯率...")
-    rates = fetch_rates()
+st.title("台灣銀行即時匯率")
 
-    if not rates:
-        print("未取得任何資料，請確認網路連線。")
-        input("\n按下 Enter 鍵關閉視窗...")
-        return
-
-    now = datetime.now().strftime("%Y-%m-%d %H:%M")
-    with open(OUTPUT_FILE, "w", newline="", encoding="utf-8-sig") as f:
-        writer = csv.DictWriter(f, fieldnames=rates[0].keys())
-        writer.writeheader()
-        writer.writerows(rates)
-
-    print(f"查詢時間：{now}")
-    print(f"共 {len(rates)} 種幣別，已存至 {OUTPUT_FILE}\n")
-    for r in rates:
-        print(f"  {r['幣別']:20s} 即期買入: {r['即期買入']:>8s}  即期賣出: {r['即期賣出']:>8s}")
-
-    input("\n按下 Enter 鍵關閉視窗...")
-
-if __name__ == "__main__":
-    main()
+if st.button("查詢匯率"):
+    with st.spinner("抓取中..."):
+        try:
+            rates = fetch_rates()
+            now = datetime.now().strftime("%Y-%m-%d %H:%M")
+            st.caption(f"查詢時間：{now}")
+            df = pd.DataFrame(rates)
+            st.dataframe(df, use_container_width=True, hide_index=True)
+        except Exception as e:
+            st.error(f"抓取失敗：{e}")
+else:
+    st.info("點擊上方按鈕查詢最新匯率")
